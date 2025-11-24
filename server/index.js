@@ -22,8 +22,10 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Static files (untuk foto yang diupload)
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Static files (untuk foto yang diupload) - only when running locally or explicitly enabled
+if (process.env.NODE_ENV === 'development' || process.env.USE_LOCAL_UPLOADS === 'true') {
+  app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+}
 
 // Health check
 app.get('/', (req, res) => {
@@ -57,14 +59,17 @@ app.use((req, res) => {
   });
 });
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
-  console.log(`📁 Environment: ${process.env.NODE_ENV}`);
-  const dbInfo = process.env.DATABASE_URL 
-    ? `postgres://${process.env.DATABASE_URL.split('@')[1]}` 
-    : `${process.env.DB_NAME}@${process.env.DB_HOST}`;
-  console.log(`🗄️  Database: ${dbInfo}`);
-});
+// If this file is run directly (local dev), start the server. In serverless environments
+// (like Vercel) we export the app and let the platform handle the HTTP lifecycle.
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    console.log(`📁 Environment: ${process.env.NODE_ENV}`);
+    const dbInfo = process.env.DATABASE_URL 
+      ? `postgres://${process.env.DATABASE_URL.split('@')[1]}` 
+      : `${process.env.DB_NAME}@${process.env.DB_HOST}`;
+    console.log(`🗄️  Database: ${dbInfo}`);
+  });
+}
 
 module.exports = app;
